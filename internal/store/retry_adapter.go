@@ -16,10 +16,12 @@ type RetryAdapter struct {
 
 func (a *RetryAdapter) Write(_ string) error {
 	a.attempts++
-	a.committed++
 	if a.attempts == 1 {
+		// 临时故障：本次写入未成功，不应计入已提交，避免重试后产生重复数据。
 		return &TemporaryWriteError{Message: "collector temporarily unavailable"}
 	}
+	// 仅在写入真正成功后才计入提交，保证临时故障恢复后只留下一个成功结果。
+	a.committed++
 	return nil
 }
 
@@ -30,5 +32,6 @@ func NormalizeWriteError(err error) error {
 	if err == nil {
 		return nil
 	}
-	return fmt.Errorf("sample write failed: %v", err)
+	// 使用 %w 包装以保留 unwrap 链，使上层可用 errors.As 判定临时故障并触发重试。
+	return fmt.Errorf("sample write failed: %w", err)
 }
