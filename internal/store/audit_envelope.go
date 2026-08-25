@@ -11,6 +11,10 @@ type AuditEnvelopePool struct {
 	slot *AuditEnvelope
 }
 
+func NewAuditEnvelopePool() *AuditEnvelopePool {
+	return &AuditEnvelopePool{}
+}
+
 func (p *AuditEnvelopePool) Acquire() *AuditEnvelope {
 	p.mu.Lock()
 	defer p.mu.Unlock()
